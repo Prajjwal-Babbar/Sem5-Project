@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+Project.venv/
+venv/
+env/
+
+# Secrets
+.env
+
+# Vector database (regenerate with notebooks 03 and 04)
+chroma_db/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+

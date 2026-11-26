@@ -1,0 +1,21 @@
+{
+    "user_101": {
+        "skin_type": "Combination",
+        "confidence": 0.87,
+        "skin_concerns": [
+            "Acne",
+            "Pigmentation"
+        ],
+        "sensitivity": "Occasionally irritated",
+        "allergies": [],
+        "current_products": [
+            "Cleanser",
+            "Moisturizer"
+        ],
+        "additional_description": "My forehead is oily but my cheeks are dry.",
+        "history": [
+            "My cheeks became irritated after using an exfoliating product.",
+            "My forehead has been getting oilier recently."
+        ]
+    }
+}
