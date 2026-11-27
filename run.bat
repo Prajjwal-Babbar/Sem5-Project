@@ -2,8 +2,8 @@
 title SkinInsight Launcher
 setlocal
 
-REM ---- Settings: change APP_PATH if app.py is in a different folder ----
-set "APP_PATH=C:\Desktop\School\Project_dermaAI\frontend\app.py"
+REM ---- Settings: app path relative to the repo directory ----
+set "APP_PATH=%~dp0frontend\app.py"
 
 REM ---- Move to the folder this .bat file is in ----
 cd /d "%~dp0"
