@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import joblib
@@ -19,8 +20,16 @@ client = chromadb.PersistentClient(path=str(CHROMA_PATH))
 embedding_function = embedding_functions.SentenceTransformerEmbeddingFunction(
     model_name="all-MiniLM-L6-v2"
 )
-dynamic_collection = client.get_collection("skininsight_user_history", embedding_function=embedding_function)
-static_collection = client.get_collection("skininsight_skincare", embedding_function=embedding_function)
+dynamic_collection = client.get_or_create_collection(
+    "skininsight_user_history",
+    embedding_function=embedding_function,
+    metadata={"hnsw:space": "cosine"},
+)
+static_collection = client.get_or_create_collection(
+    "skininsight_skincare",
+    embedding_function=embedding_function,
+    metadata={"hnsw:space": "cosine"},
+)
 
 class ChromaRetriever:
     def __init__(self, collection, k: int = 4):
@@ -28,15 +37,17 @@ class ChromaRetriever:
         self.k = k
 
     def invoke(self, query: str, user_id: str | None = None) -> list[str]:
-        if self.collection.count() == 0:
+        count = self.collection.count()
+        if count == 0:
             return []
         where = {"user_id": user_id} if user_id else None
         res = self.collection.query(
             query_texts=[query],
-            n_results=min(self.k, self.collection.count()),
+            n_results=min(self.k, count),
             where=where,
         )
-        return res["documents"][0]
+        docs = res.get("documents") or []
+        return docs[0] if docs else []
 
 static_retriever = ChromaRetriever(static_collection, k=4)
 dynamic_retriever = ChromaRetriever(dynamic_collection, k=4)
@@ -52,10 +63,11 @@ def predict_proba(profile: dict) -> dict:
     return dict(zip(model.classes_, model.predict_proba(row)[0].round(3)))
 
 def retrieve_context(skin_type: str, concerns: list[str], user_id: str | None = None, k: int = 4):
-    query = f"skincare routine for {skin_type} skin, concerns: {', '.join(concerns)}"
+    concern_text = f", concerns: {', '.join(concerns)}" if concerns else ""
+    query = f"skincare routine for {skin_type} skin{concern_text}"
     return {
         "static": static_retriever.invoke(query)[:k],
-        "dynamic": dynamic_retriever.invoke(query, user_id=user_id)[:k],
+        "dynamic": dynamic_retriever.invoke(query, user_id=user_id)[:k] if user_id else [],
     }
 
 INGREDIENT_GUIDE = {
@@ -88,6 +100,23 @@ def check_conflicts(steps: list[str]) -> list[str]:
             warnings.append(f"Avoid combining {a} and {b} in the same routine.")
     return warnings
 
+def _parse_routine_json(raw: str | None) -> dict:
+    if not raw:
+        raise RuntimeError("LLM returned an empty response.")
+    cleaned = re.sub(r"```(?:json)?", "", raw).replace("```", "").strip()
+    try:
+        routine = json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if not match:
+            raise ValueError(f"LLM response did not contain valid JSON: {cleaned[:200]}")
+        routine = json.loads(match.group(0))
+    routine.setdefault("am", [])
+    routine.setdefault("pm", [])
+    routine.setdefault("avoid", [])
+    routine.setdefault("notes", "")
+    return routine
+
 def build_routine(skin_type: str, context: dict, concerns: list[str]) -> dict:
     hints = ingredient_hints(skin_type, concerns)
     prompt = f"""
@@ -103,8 +132,8 @@ Return JSON only with keys: am (list of steps), pm (list of steps), avoid (list)
 Keep each step short.
 """
     raw = call_llm(prompt)
-    routine = json.loads(raw.replace("```json", "").replace("```", "").strip())
-    routine["warnings"] = check_conflicts(routine["am"] + routine["pm"])
+    routine = _parse_routine_json(raw)
+    routine["warnings"] = check_conflicts(routine.get("am", []) + routine.get("pm", []))
     return routine
 
 def skin_routine_pipeline(profile: dict, concerns: list[str], user_id: str | None = None):

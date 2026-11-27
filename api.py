@@ -32,10 +32,17 @@ def get_questions():
         ]
     }
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.post("/analyze")
 def analyze(body: Submission):
     try:
         profile = answers_to_profile(body.answers)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return skin_routine_pipeline(profile, concerns=body.concerns, user_id=body.user_id)
+    try:
+        return skin_routine_pipeline(profile, concerns=body.concerns, user_id=body.user_id)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))

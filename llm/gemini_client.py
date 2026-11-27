@@ -11,7 +11,7 @@ load_dotenv(BASE_DIR / ".env")
 
 
 # Get API key
-API_KEY = os.getenv("GEMINI_API_KEY")
+API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 
 if not API_KEY:
     raise ValueError("GEMINI_API_KEY not found in .env file")
@@ -22,22 +22,19 @@ client = genai.Client(api_key=API_KEY)
 
 
 def call_llm(prompt, model="gemini-3.5-flash-lite"):
-
     """
-    Sends a prompt to Gemini and returns the generated response.
+    Sends a prompt to Gemini and returns the generated response text.
     """
-
     try:
         response = client.models.generate_content(
             model=model,
-            contents=prompt
+            contents=prompt,
         )
-
+        if not response or not response.text:
+            raise RuntimeError("Gemini returned an empty response.")
         return response.text
-
     except Exception as e:
-        print("Gemini API Error:", e)
-        return None
+        raise RuntimeError(f"Gemini API Error: {e}") from e
 
 if __name__ == "__main__":
     response = call_llm(prompt="are you chat gpt?")
