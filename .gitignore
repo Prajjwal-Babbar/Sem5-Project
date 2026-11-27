@@ -17,3 +17,5 @@ chroma_db/
 Thumbs.db
 .vscode/
 
+#ppt
+*.pptx
