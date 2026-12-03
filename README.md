@@ -1,7 +1,6 @@
 # 🧴 SkinInsight: AI-Powered Dermatological Routine Recommender
 
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B.svg?logo=streamlit)](https://streamlit.io/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector_DB-FF6F00.svg)](https://www.trychroma.com/)
 [![Gemini API](https://img.shields.io/badge/Google_Gemini-3.5_Flash_Lite-4285F4.svg?logo=google)](https://ai.google.dev/)
@@ -17,9 +16,8 @@
 - [Machine Learning & RAG Pipeline](#-machine-learning--rag-pipeline)
 - [Project Structure](#-project-structure)
 - [Getting Started](#-getting-started)
-- [API Endpoints](#-api-endpoints)
 - [Safety & Medical Disclaimer](#-safety--medical-disclaimer)
-- [Repository & License](#-repository--license)
+- [License & Attribution](#-license--attribution)
 
 ---
 
@@ -32,7 +30,6 @@
 - **⚡ LLM Orchestration**: Gemini 3.5 Flash-Lite synthesizes personalized AM/PM routines adhering strictly to retrieved evidence.
 - **⚠️ Active Ingredient Contraindication Checker**: Rule-based safety validator flagging dangerous actives layered together (e.g., Retinol + AHAs/BHAs, Benzoyl Peroxide + Retinol).
 - **🎨 Interactive Modern UI**: Responsive Streamlit web application with categorical questionnaire groupings, goal selectors, and custom theme styling.
-- **🚀 Production-Ready REST API**: Modular FastAPI backend with full CORS support and request validation via Pydantic.
 
 ---
 
@@ -40,7 +37,7 @@
 
 ```mermaid
 flowchart TD
-    User([User / Web Browser]) -->|Questionnaire & Goals| UI[Streamlit UI / FastAPI Endpoint]
+    User([User / Web Browser]) -->|Questionnaire & Goals| UI[Streamlit UI]
     
     subgraph Machine Learning Classification
         UI -->|16 Scaled Features| RF[Random Forest Classifier]
@@ -93,7 +90,6 @@ Project_dermaAI/
 ├── 03_StaticRAG.ipynb            # Static guideline embedding and ingestion into ChromaDB
 ├── 04_DynamicRAG.ipynb           # Dynamic per-user memory creation and testing
 ├── 05_Integration.ipynb          # End-to-end pipeline validation
-├── api.py                        # FastAPI application with /questions and /analyze
 ├── skin_pipeline.py              # Core inference, dual-retriever, and LLM routine pipeline
 ├── skin_type_rf.pkl              # Serialized scikit-learn Random Forest model
 ├── run.bat                       # One-click portable Windows launcher for Streamlit
@@ -152,22 +148,6 @@ GEMINI_API_KEY="YOUR_GEMINI_API_KEY_HERE"
   streamlit run frontend/app.py
   ```
   Open `http://localhost:8501` in your browser.
-
-- **Option C (FastAPI Backend Server)**:
-  ```bash
-  uvicorn api:app --reload --port 8000
-  ```
-  Interactive Swagger API documentation available at `http://127.0.0.1:8000/docs`.
-
----
-
-## 📡 API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/health` | Health check probe (`{"status": "ok"}`) |
-| `GET` | `/questions` | Returns metadata and Likert scale limits for the 16 questionnaire items |
-| `POST` | `/analyze` | Accepts user answers, concerns, and `user_id`; returns classification and generated regimen |
 
 ---
 

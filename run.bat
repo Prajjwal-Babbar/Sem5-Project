@@ -2,16 +2,13 @@
 title SkinInsight Launcher
 setlocal
 
-REM ---- Settings: app path relative to the repo directory ----
-set "APP_PATH=%~dp0frontend\app.py"
-
 REM ---- Move to the folder this .bat file is in ----
 cd /d "%~dp0"
+set "APP_PATH=%~dp0frontend\app.py"
 
 REM ---- Check that app.py exists ----
 if not exist "%APP_PATH%" (
     echo [ERROR] Could not find %APP_PATH%
-    echo Edit APP_PATH at the top of this file to point to your app.py.
     pause
     exit /b 1
 )

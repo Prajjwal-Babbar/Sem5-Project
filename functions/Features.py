@@ -1,4 +1,6 @@
-FEATURE_MAP = {
+"""Feature schema and Likert-scale normalization for the skin questionnaire."""
+
+FEATURE_MAP: dict[str, str] = {
     "sensitive":            "I have sensitive skin",
     "wrinkles":             "My skin is wrinkling or sagging.",
     "rare_break":           "I rarely breakout or have skin reactions.",
@@ -17,29 +19,31 @@ FEATURE_MAP = {
     "firm":                 "My skin feels firm, dense.",
 }
 
-BINARY_KEYS = {"sensitive"}   # 0 or 1, not scaled
-LIKERT_MAX = 5                # frontend asks 1..5
+BINARY_KEYS: set[str] = {"sensitive"}  # 0 or 1, not scaled
+LIKERT_MAX: int = 5                    # frontend asks 1..5
 
-def scale_likert(x: int, hi: int = LIKERT_MAX) -> int:
-    """1..hi -> -2..2"""
-    return round(-2 + 4 * (x - 1) / (hi - 1))
 
-def answers_to_profile(answers: dict) -> dict:
-    """answers: {key: int} from the frontend. Returns the model's feature dict."""
+def scale_likert(value: int, high: int = LIKERT_MAX) -> int:
+    """Map a 1..high Likert rating onto the model's -2..2 training scale."""
+    return round(-2 + 4 * (value - 1) / (high - 1))
+
+
+def answers_to_profile(answers: dict[str, int]) -> dict[str, int]:
+    """Validate raw questionnaire answers and convert them to model feature names."""
     unknown = set(answers) - set(FEATURE_MAP)
     missing = set(FEATURE_MAP) - set(answers)
     if unknown or missing:
         raise ValueError(f"Unknown: {unknown or '-'}, missing: {missing or '-'}")
 
-    profile = {}
-    for key, feature in FEATURE_MAP.items():
-        v = int(answers[key])
+    profile: dict[str, int] = {}
+    for key, feature_name in FEATURE_MAP.items():
+        val = int(answers[key])
         if key in BINARY_KEYS:
-            if v not in (0, 1):
+            if val not in (0, 1):
                 raise ValueError(f"{key} must be 0 or 1")
-            profile[feature] = v
+            profile[feature_name] = val
         else:
-            if not 1 <= v <= LIKERT_MAX:
+            if not 1 <= val <= LIKERT_MAX:
                 raise ValueError(f"{key} must be between 1 and {LIKERT_MAX}")
-            profile[feature] = scale_likert(v)
+            profile[feature_name] = scale_likert(val)
     return profile
